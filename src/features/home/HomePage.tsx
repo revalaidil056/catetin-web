@@ -796,6 +796,77 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
               )}
             </div>
           </section>
+
+          {/* Konten informasi SEO di bagian bawah */}
+          <section className="bg-[var(--bg-canvas)] border-t border-[var(--border)] py-10 px-4 sm:px-6">
+            <div className="max-w-4xl mx-auto space-y-10">
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Fitur Utama</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-1">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Notulensi dan Ringkasan Rapat</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">Ubah rekaman menjadi notulensi rapat otomatis dengan ringkasan yang siap dibagikan.</p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-1">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Transkripsi dan Pemisahan Pembicara</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">Transkrip audio ke teks dengan pemisahan pembicara agar setiap bagian mudah ditelusuri.</p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-1">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Terjemahan Multi-Bahasa dan Ekspor</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">Terjemahkan per segmen dan ekspor notulensi ke PDF, DOCX, atau TXT.</p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-1">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Privasi Lokal Browser dan BYOK</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">Riwayat tersimpan di browser. Gunakan API key pribadi (BYOK) bila diperlukan.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Cara Membuat Notulensi dari Rekaman</h2>
+                <ol className="list-decimal pl-5 space-y-1 text-sm text-[var(--text-secondary)]">
+                  <li>Unggah file audio atau video, atau rekam langsung dari mikrofon.</li>
+                  <li>Pilih bahasa dan mulai transkripsi; cek bagian samar bila perlu.</li>
+                  <li>Buat ringkasan, terjemahkan per segmen, lalu ekspor ke PDF, DOCX, atau TXT.</li>
+                </ol>
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Pertanyaan Umum</h2>
+                <div className="space-y-2">
+                  <details className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--text-primary)]">Apakah Catetin gratis?</summary>
+                    <p className="mt-2 text-xs text-[var(--text-secondary)]">Catetin dapat digunakan untuk transkripsi dan notulensi rapat. Beberapa pemakaian memerlukan API key Gemini pribadi (BYOK) atau konfigurasi server.</p>
+                  </details>
+                  <details className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--text-primary)]">Apakah riwayat rapat tersimpan di server atau di browser?</summary>
+                    <p className="mt-2 text-xs text-[var(--text-secondary)]">Riwayat rapat dan rekaman tersimpan lokal di browser pengguna, bukan di server Catetin.</p>
+                  </details>
+                  <details className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--text-primary)]">Format audio dan video apa yang didukung?</summary>
+                    <p className="mt-2 text-xs text-[var(--text-secondary)]">Catetin mendukung format MP3, WAV, M4A, OGG, WEBM, MP4, MOV, dan MKV.</p>
+                  </details>
+                  <details className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--text-primary)]">Apakah bisa membuat notulensi dan ekspor PDF, DOCX, atau TXT?</summary>
+                    <p className="mt-2 text-xs text-[var(--text-secondary)]">Ya. Catetin dapat membuat notulensi dan ringkasan rapat, lalu mengekspornya ke PDF, DOCX, atau TXT.</p>
+                  </details>
+                  <details className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--text-primary)]">Kapan perlu memakai API key pribadi (BYOK)?</summary>
+                    <p className="mt-2 text-xs text-[var(--text-secondary)]">Gunakan API key pribadi (BYOK) jika server tidak menyediakan key, atau jika Anda ingin memakai kuota dan kontrol API sendiri.</p>
+                  </details>
+                </div>
+              </div>
+
+              <footer className="pt-4 border-t border-[var(--border)]">
+                <a
+                  href="https://www.revalaidilhidayah.my.id/"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Portofolio pengembang
+                </a>
+              </footer>
+            </div>
+          </section>
         </main>
       </div>
 

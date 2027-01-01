@@ -26,14 +26,17 @@ export function securityHeaders(): Record<string, string> {
 }
 
 export function corsHeaders(env: Env, origin?: string | null): Record<string, string> {
-  const allowed = env.ALLOWED_ORIGIN || origin || '*'
-  const o = origin && (allowed === '*' || allowed === origin) ? origin : allowed
-  return {
-    'Access-Control-Allow-Origin': o,
+  const base = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Gemini-Key, X-Turnstile-Token',
     'Access-Control-Max-Age': '86400'
   }
+  const allowed = env.ALLOWED_ORIGIN?.trim()
+  if (allowed && origin && origin === allowed) {
+    return { ...base, 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' }
+  }
+  // Fail-closed: tanpa ALLOWED_ORIGIN yang cocok, jangan pantulkan origin atau '*'.
+  return base
 }
 
 export async function verifyTurnstile(env: Env, token: string, ip: string): Promise<boolean> {
@@ -45,8 +48,9 @@ export async function verifyTurnstile(env: Env, token: string, ip: string): Prom
     fd.append('response', token)
     fd.append('remoteip', ip)
     const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: fd })
+    if (!res.ok) return false
     const data: any = await res.json()
-    return !!data.success
+    return data?.success === true
   } catch {
     return false
   }

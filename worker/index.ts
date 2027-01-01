@@ -71,6 +71,20 @@ export default {
 
     // transcribe
     if (url.pathname === '/api/transcribe' && request.method === 'POST') {
+      const cl = request.headers.get('content-length')
+      if (cl && Number(cl) > maxBytes) return err('Payload terlalu besar.', 413, env, origin)
+      const rawByok = request.headers.get('X-Gemini-Key')
+      const byokHeaderPresent = rawByok !== null
+      const byokKey = rawByok ? rawByok.trim() : null
+      if (byokHeaderPresent && !byokKey) return err('API key BYOK tidak valid.', 400, env, origin)
+      const isByok = !!byokKey
+      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
+      if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
+        const ok = await verifyTurnstile(env, turnstileToken, ip)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
+      }
+
       let form: FormData
       try { form = await request.formData() } catch { return err('Body tidak valid.', 400, env, origin) }
       const file = form.get('audio') as File | null
@@ -88,15 +102,6 @@ export default {
       let samplesMeta: any[] = []
       try { const r = form.get('speakerSamples'); if (r) samplesMeta = JSON.parse(String(r)) } catch { samplesMeta = [] }
       if (!Array.isArray(samplesMeta)) samplesMeta = []
-
-      const byokKey = request.headers.get('X-Gemini-Key')
-      const isByok = !!byokKey
-      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
-      if (!isByok && env.TURNSTILE_SECRET_KEY) {
-        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
-        const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
-      }
 
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia. Masukkan BYOK atau konfigurasi server secret.', 401, env, origin)
@@ -175,6 +180,20 @@ export default {
 
     // recheck-segment
     if (url.pathname === '/api/recheck-segment' && request.method === 'POST') {
+      const cl = request.headers.get('content-length')
+      if (cl && Number(cl) > maxBytes) return err('Payload terlalu besar.', 413, env, origin)
+      const rawByok = request.headers.get('X-Gemini-Key')
+      const byokHeaderPresent = rawByok !== null
+      const byokKey = rawByok ? rawByok.trim() : null
+      if (byokHeaderPresent && !byokKey) return err('API key BYOK tidak valid.', 400, env, origin)
+      const isByok = !!byokKey
+      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
+      if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
+        const ok = await verifyTurnstile(env, turnstileToken, ip)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
+      }
+
       let form: FormData
       try { form = await request.formData() } catch { return err('Body tidak valid.', 400, env, origin) }
       const file = form.get('audio') as File | null
@@ -186,14 +205,6 @@ export default {
       const afterContext = String(form.get('afterContext') || '')
       const sourceLang = String(form.get('sourceLang') || 'auto')
 
-      const byokKey = request.headers.get('X-Gemini-Key')
-      const isByok = !!byokKey
-      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
-      if (!isByok && env.TURNSTILE_SECRET_KEY) {
-        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
-        const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
-      }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
 
@@ -222,6 +233,20 @@ export default {
 
     // reidentify-speakers
     if (url.pathname === '/api/reidentify-speakers' && request.method === 'POST') {
+      const cl = request.headers.get('content-length')
+      if (cl && Number(cl) > maxBytes) return err('Payload terlalu besar.', 413, env, origin)
+      const rawByok = request.headers.get('X-Gemini-Key')
+      const byokHeaderPresent = rawByok !== null
+      const byokKey = rawByok ? rawByok.trim() : null
+      if (byokHeaderPresent && !byokKey) return err('API key BYOK tidak valid.', 400, env, origin)
+      const isByok = !!byokKey
+      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
+      if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
+        const ok = await verifyTurnstile(env, turnstileToken, ip)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
+      }
+
       let form: FormData
       try { form = await request.formData() } catch { return err('Body tidak valid.', 400, env, origin) }
       const file = form.get('audio') as File | null
@@ -241,14 +266,6 @@ export default {
       try { const r = form.get('speakerSamples'); if (r) samplesMeta = JSON.parse(String(r)) } catch { samplesMeta = [] }
       if (!Array.isArray(samplesMeta)) samplesMeta = []
 
-      const byokKey = request.headers.get('X-Gemini-Key')
-      const isByok = !!byokKey
-      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
-      if (!isByok && env.TURNSTILE_SECRET_KEY) {
-        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
-        const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
-      }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
 
@@ -299,6 +316,20 @@ export default {
 
     // translate
     if (url.pathname === '/api/translate' && request.method === 'POST') {
+      const cl = request.headers.get('content-length')
+      if (cl && Number(cl) > maxBytes) return err('Payload terlalu besar.', 413, env, origin)
+      const rawByok = request.headers.get('X-Gemini-Key')
+      const byokHeaderPresent = rawByok !== null
+      const byokKey = rawByok ? rawByok.trim() : null
+      if (byokHeaderPresent && !byokKey) return err('API key BYOK tidak valid.', 400, env, origin)
+      const isByok = !!byokKey
+      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
+      if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
+        const ok = await verifyTurnstile(env, turnstileToken, ip)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
+      }
+
       let body: any
       try { body = await request.json() } catch { return err('Body tidak valid.', 400, env, origin) }
       const schema = z.object({
@@ -310,14 +341,6 @@ export default {
       let input: any
       try { input = schema.parse(body) } catch { return err('Parameter tidak valid.', 400, env, origin) }
 
-      const byokKey = request.headers.get('X-Gemini-Key')
-      const isByok = !!byokKey
-      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
-      if (!isByok && env.TURNSTILE_SECRET_KEY) {
-        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
-        const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
-      }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
 
@@ -350,6 +373,20 @@ export default {
 
     // summarize
     if (url.pathname === '/api/summarize' && request.method === 'POST') {
+      const cl = request.headers.get('content-length')
+      if (cl && Number(cl) > maxBytes) return err('Payload terlalu besar.', 413, env, origin)
+      const rawByok = request.headers.get('X-Gemini-Key')
+      const byokHeaderPresent = rawByok !== null
+      const byokKey = rawByok ? rawByok.trim() : null
+      if (byokHeaderPresent && !byokKey) return err('API key BYOK tidak valid.', 400, env, origin)
+      const isByok = !!byokKey
+      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
+      if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
+        const ok = await verifyTurnstile(env, turnstileToken, ip)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
+      }
+
       let body: any
       try { body = await request.json() } catch { return err('Body tidak valid.', 400, env, origin) }
       const schema = z.object({
@@ -359,14 +396,6 @@ export default {
       let input: any
       try { input = schema.parse(body) } catch { return err('Parameter tidak valid.', 400, env, origin) }
 
-      const byokKey = request.headers.get('X-Gemini-Key')
-      const isByok = !!byokKey
-      const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
-      if (!isByok && env.TURNSTILE_SECRET_KEY) {
-        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
-        const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
-      }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
 

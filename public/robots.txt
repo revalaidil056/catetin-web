@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://catetin.revalaidilhidayah.my.id/sitemap.xml

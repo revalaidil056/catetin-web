@@ -2,16 +2,114 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Catetin: Transkripsi dan Notulensi Audio/Video</title>
-    <meta name="description" content="Catetin adalah alat transkripsi dan notulensi audio/video berbahasa Indonesia langsung di browser, gratis dan aman." />
+    <title>Catetin — Transkripsi Audio & Notulensi Rapat Otomatis</title>
+    <meta name="description" content="Catetin membantu membuat notulensi rapat otomatis dari audio dan video. Rekam atau unggah rekaman, pisahkan pembicara, cek ulang bagian samar, terjemahkan per segmen, buat ringkasan, dan ekspor PDF, DOCX, atau TXT. Riwayat tersimpan lokal di browser." />
+    <link rel="canonical" href="https://catetin.revalaidilhidayah.my.id/" />
+    <meta name="robots" content="index, follow" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Catetin" />
+    <meta property="og:title" content="Catetin — Transkripsi Audio & Notulensi Rapat Otomatis" />
+    <meta property="og:description" content="Catetin membantu membuat notulensi rapat otomatis dari audio dan video. Rekam atau unggah rekaman, pisahkan pembicara, cek ulang bagian samar, terjemahkan per segmen, buat ringkasan, dan ekspor PDF, DOCX, atau TXT." />
+    <meta property="og:url" content="https://catetin.revalaidilhidayah.my.id/" />
+    <meta property="og:image" content="https://catetin.revalaidilhidayah.my.id/og-image.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Catetin — Transkripsi Audio & Notulensi Rapat Otomatis" />
+    <meta name="twitter:description" content="Catetin membantu membuat notulensi rapat otomatis dari audio dan video. Rekam atau unggah rekaman, pisahkan pembicara, cek ulang bagian samar, terjemahkan per segmen, buat ringkasan, dan ekspor PDF, DOCX, atau TXT." />
+    <meta name="twitter:image" content="https://catetin.revalaidilhidayah.my.id/og-image.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Catetin",
+            "url": "https://catetin.revalaidilhidayah.my.id/",
+            "applicationCategory": ["ProductivityApplication", "BusinessApplication"],
+            "operatingSystem": "Web Browser",
+            "inLanguage": "id",
+            "description": "Catetin adalah aplikasi web untuk transkripsi audio dan video menjadi notulensi rapat otomatis. Fitur meliputi pemisahan pembicara, cek ulang bagian samar, terjemahan per segmen, ringkasan rapat, dan ekspor PDF, DOCX, TXT. Riwayat disimpan lokal di browser.",
+            "featureList": [
+              "Transkripsi audio dan video ke teks",
+              "Pemisahan pembicara",
+              "Cek ulang bagian samar",
+              "Terjemahan per segmen",
+              "Ringkasan rapat otomatis",
+              "Ekspor PDF, DOCX, dan TXT",
+              "Penyimpanan lokal di browser",
+              "Opsi API key pribadi (BYOK)"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Apakah Catetin gratis?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Catetin dapat digunakan untuk transkripsi dan notulensi rapat. Beberapa pemakaian memerlukan API key Gemini pribadi (BYOK) atau konfigurasi server."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Apakah riwayat rapat tersimpan di server atau di browser?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Riwayat rapat dan rekaman tersimpan lokal di browser pengguna, bukan di server Catetin."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Format audio dan video apa yang didukung?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Catetin mendukung format MP3, WAV, M4A, OGG, WEBM, MP4, MOV, dan MKV."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Apakah bisa membuat notulensi dan ekspor PDF, DOCX, atau TXT?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Ya. Catetin dapat membuat notulensi dan ringkasan rapat, lalu mengekspornya ke PDF, DOCX, atau TXT."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Kapan perlu memakai API key pribadi (BYOK)?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Gunakan API key pribadi (BYOK) jika server tidak menyediakan key, atau jika Anda ingin memakai kuota dan kontrol API sendiri."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>Catetin — Transkripsi Audio & Notulensi Rapat Otomatis</h1>
+        <p>Catetin adalah aplikasi web untuk mengubah rekaman audio dan video menjadi transkrip dan notulensi rapat. Fitur meliputi pemisahan pembicara, cek ulang bagian samar, terjemahan per segmen, ringkasan rapat, dan ekspor PDF, DOCX, TXT. Riwayat disimpan lokal di browser.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
