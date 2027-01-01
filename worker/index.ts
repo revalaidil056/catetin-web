@@ -93,8 +93,9 @@ export default {
       const isByok = !!byokKey
       const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
       if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
         const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal.', 403, env, origin)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
       }
 
       const apiKey = resolveApiKey(env, byokKey)
@@ -189,8 +190,9 @@ export default {
       const isByok = !!byokKey
       const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
       if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
         const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal.', 403, env, origin)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
       }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
@@ -243,8 +245,9 @@ export default {
       const isByok = !!byokKey
       const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
       if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
         const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal.', 403, env, origin)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
       }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
@@ -311,8 +314,9 @@ export default {
       const isByok = !!byokKey
       const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
       if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
         const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal.', 403, env, origin)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
       }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)
@@ -359,8 +363,9 @@ export default {
       const isByok = !!byokKey
       const turnstileToken = request.headers.get('X-Turnstile-Token') || ''
       if (!isByok && env.TURNSTILE_SECRET_KEY) {
+        if (!turnstileToken) return err('Token Turnstile tidak ditemukan.', 400, env, origin)
         const ok = await verifyTurnstile(env, turnstileToken, ip)
-        if (!ok) return err('Verifikasi Turnstile gagal.', 403, env, origin)
+        if (!ok) return err('Verifikasi Turnstile gagal atau kedaluwarsa.', 403, env, origin)
       }
       const apiKey = resolveApiKey(env, byokKey)
       if (!apiKey) return err('API key Gemini tidak tersedia.', 401, env, origin)

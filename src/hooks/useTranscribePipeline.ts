@@ -32,6 +32,8 @@ export function useTranscribePipeline() {
     mediaType?: string
     mediaName?: string
     turnstileToken?: string
+    getTurnstileToken?: () => Promise<string>
+    resetTurnstile?: () => void
     expectedSpeakerCount?: number | null
     knownSpeakers?: any[]
     samples?: { id: string; label: string; blob: Blob }[]
@@ -146,9 +148,22 @@ export function useTranscribePipeline() {
         })
       }
 
-      const res = await apiFetch('/api/transcribe', { method: 'POST', body: fd }, { turnstileToken: params.turnstileToken })
+      let token = params.turnstileToken
+      if (params.getTurnstileToken) {
+        try {
+          token = await params.getTurnstileToken()
+        } catch (e: any) {
+          params.resetTurnstile?.()
+          throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
+        }
+      }
+      const res = await apiFetch('/api/transcribe', { method: 'POST', body: fd }, { turnstileToken: token })
       if (!res.ok) {
         const txt = await res.text()
+        if (res.status === 403 && /turnstile/i.test(txt)) {
+          params.resetTurnstile?.()
+          throw new Error('Verifikasi Turnstile kedaluwarsa atau gagal. Silakan ulangi verifikasi.')
+        }
         throw new Error(txt || `Gagal transkripsi chunk ${i + 1}`)
       }
       const data = await res.json() as { segments: any[]; detected_speakers?: any[] }

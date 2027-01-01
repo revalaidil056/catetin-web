@@ -17,6 +17,8 @@ import { useAppStore } from '../../stores/appStore'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { db } from '../../lib/db'
+import TurnstileWidget from '../../components/ui/TurnstileWidget'
+import type { TurnstileWidgetHandle } from '../../components/ui/TurnstileWidget'
 import { apiFetch } from '../../api/client'
 import { formatTimecode, translationKey } from '../../lib/formatters'
 import { sliceAudioSnippet } from '../../lib/audioProcessor'
@@ -66,6 +68,10 @@ const TARGET_LANG_OPTIONS = SOURCE_LANG_OPTIONS.slice(1).map((o) => ({
 export default function StudioPage({ meetingId, onBack }: Props) {
   const toast = useAppStore((s) => s.toast)
   const byokKey = useAppStore((s) => s.byokKey)
+  const theme = useAppStore((s) => s.theme)
+  const [turnstileRequired, setTurnstileRequired] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const turnstileWidgetRef = useRef<TurnstileWidgetHandle | null>(null)
 
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -108,6 +114,7 @@ export default function StudioPage({ meetingId, onBack }: Props) {
       .then((d: any) => {
         if (d?.accurateModelConfigured) setAccurateConfigured(true)
         if (d?.hasServerKey) setHasServerKey(true)
+        if (d?.turnstileRequired) setTurnstileRequired(true)
       })
       .catch(() => {})
   }, [])
@@ -489,8 +496,24 @@ export default function StudioPage({ meetingId, onBack }: Props) {
           fd.append('speakerSamples', JSON.stringify(samples.map((s) => ({ id: s.id, label: s.label }))))
           samples.forEach((s, i) => fd.append(`sample_${i}`, s.blob, `sample_${i}.wav`))
         }
-        const res = await apiFetch('/api/reidentify-speakers', { method: 'POST', body: fd })
-        if (!res.ok) throw new Error(await res.text())
+        let reidentifyToken: string | undefined
+        if (turnstileRequired && !byokKey) {
+          try {
+            reidentifyToken = await turnstileWidgetRef.current?.getFreshToken()
+          } catch (e: any) {
+            turnstileWidgetRef.current?.reset()
+            throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
+          }
+        }
+        const res = await apiFetch('/api/reidentify-speakers', { method: 'POST', body: fd }, reidentifyToken ? { turnstileToken: reidentifyToken } : {})
+        if (!res.ok) {
+          const txt = await res.text()
+          if (res.status === 403 && /turnstile/i.test(txt)) {
+            turnstileWidgetRef.current?.reset()
+            throw new Error('Verifikasi Turnstile kedaluwarsa atau gagal. Silakan ulangi verifikasi.')
+          }
+          throw new Error(txt)
+        }
         const data = (await res.json()) as { segments: any[]; detected_speakers?: any[] }
         allSegUpdates = allSegUpdates.concat(data.segments || [])
         if (data.detected_speakers?.length) {
@@ -589,8 +612,24 @@ export default function StudioPage({ meetingId, onBack }: Props) {
     fd.append('afterContext', afterSegs.map((s) => s.raw_text).join(' '))
     fd.append('sourceLang', meeting.sourceLang)
     try {
-      const res = await apiFetch('/api/recheck-segment', { method: 'POST', body: fd })
-      if (!res.ok) throw new Error(await res.text())
+      let recheckToken: string | undefined
+      if (turnstileRequired && !byokKey) {
+        try {
+          recheckToken = await turnstileWidgetRef.current?.getFreshToken()
+        } catch (e: any) {
+          turnstileWidgetRef.current?.reset()
+          throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
+        }
+      }
+      const res = await apiFetch('/api/recheck-segment', { method: 'POST', body: fd }, recheckToken ? { turnstileToken: recheckToken } : {})
+      if (!res.ok) {
+        const txt = await res.text()
+        if (res.status === 403 && /turnstile/i.test(txt)) {
+          turnstileWidgetRef.current?.reset()
+          throw new Error('Verifikasi Turnstile kedaluwarsa atau gagal. Silakan ulangi verifikasi.')
+        }
+        throw new Error(txt)
+      }
       const data = (await res.json()) as { candidates: any[]; recommendation: string }
       const cand = data.candidates?.[0]
       if (cand && confirm(`Terapkan kandidat: "${cand.text}"?`)) {
@@ -630,12 +669,28 @@ export default function StudioPage({ meetingId, onBack }: Props) {
         targetLang,
         tone
       }
+      let translateToken: string | undefined
+      if (turnstileRequired && !byokKey) {
+        try {
+          translateToken = await turnstileWidgetRef.current?.getFreshToken()
+        } catch (e: any) {
+          turnstileWidgetRef.current?.reset()
+          throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
+        }
+      }
       const res = await apiFetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      })
-      if (!res.ok) throw new Error(await res.text())
+      }, translateToken ? { turnstileToken: translateToken } : {})
+      if (!res.ok) {
+        const txt = await res.text()
+        if (res.status === 403 && /turnstile/i.test(txt)) {
+          turnstileWidgetRef.current?.reset()
+          throw new Error('Verifikasi Turnstile kedaluwarsa atau gagal. Silakan ulangi verifikasi.')
+        }
+        throw new Error(txt)
+      }
       const data = (await res.json()) as { translations: { id: string; translated_text: string }[] }
       const map: Record<string, string> = {}
       data.translations.forEach((t) => {
@@ -664,12 +719,28 @@ export default function StudioPage({ meetingId, onBack }: Props) {
         })),
         targetLang
       }
+      let summarizeToken: string | undefined
+      if (turnstileRequired && !byokKey) {
+        try {
+          summarizeToken = await turnstileWidgetRef.current?.getFreshToken()
+        } catch (e: any) {
+          turnstileWidgetRef.current?.reset()
+          throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
+        }
+      }
       const res = await apiFetch('/api/summarize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      })
-      if (!res.ok) throw new Error(await res.text())
+      }, summarizeToken ? { turnstileToken: summarizeToken } : {})
+      if (!res.ok) {
+        const txt = await res.text()
+        if (res.status === 403 && /turnstile/i.test(txt)) {
+          turnstileWidgetRef.current?.reset()
+          throw new Error('Verifikasi Turnstile kedaluwarsa atau gagal. Silakan ulangi verifikasi.')
+        }
+        throw new Error(txt)
+      }
       const data = await res.json()
       persist({ ...meeting, summary: data, targetLang })
       toast('Ringkasan notulensi selesai', 'success')
@@ -1079,6 +1150,17 @@ export default function StudioPage({ meetingId, onBack }: Props) {
 
           <div className="flex items-center gap-1.5 shrink-0">
             <ExportMenu meeting={meeting} viewMode={viewMode} />
+            {turnstileRequired && !byokKey && (
+              <TurnstileWidget
+                ref={turnstileWidgetRef}
+                turnstileRequired={turnstileRequired}
+                isByok={!!byokKey}
+                theme={theme}
+                onToken={setTurnstileToken}
+                onExpire={() => setTurnstileToken('')}
+                onError={(msg) => toast(msg, 'error')}
+              />
+            )}
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}

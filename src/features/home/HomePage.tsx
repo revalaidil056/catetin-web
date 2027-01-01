@@ -6,6 +6,8 @@ import CatetinLogo from '../../components/ui/CatetinLogo'
 import Button from '../../components/ui/Button'
 import Select from '../../components/ui/Select'
 import Badge from '../../components/ui/Badge'
+import TurnstileWidget from '../../components/ui/TurnstileWidget'
+import type { TurnstileWidgetHandle } from '../../components/ui/TurnstileWidget'
 import SettingsByokModal from '../../components/modals/SettingsByokModal'
 import ConfirmDeleteModal from '../../components/modals/ConfirmDeleteModal'
 import { useAppStore } from '../../stores/appStore'
@@ -35,6 +37,7 @@ const LANG_OPTIONS = [
 export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) => void }) {
   const toast = useAppStore((s) => s.toast)
   const byokKey = useAppStore((s) => s.byokKey)
+  const theme = useAppStore((s) => s.theme)
   const mode = byokKey ? 'BYOK' : 'Server'
 
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -63,6 +66,9 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
   const [dragOver, setDragOver] = useState(false)
   const [qualityMode, setQualityMode] = useState<'fast' | 'accurate'>('fast')
   const [accurateConfigured, setAccurateConfigured] = useState(false)
+  const [turnstileRequired, setTurnstileRequired] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const turnstileWidgetRef = useRef<TurnstileWidgetHandle | null>(null)
 
   const titleInputId = useId()
   const langSelectId = useId()
@@ -78,6 +84,7 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
       .then((r) => r.json())
       .then((d: any) => {
         if (d?.accurateModelConfigured) setAccurateConfigured(true)
+        if (d?.turnstileRequired) setTurnstileRequired(true)
       })
       .catch(() => {})
   }, [])
@@ -177,6 +184,12 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
       return
     }
     setTranscribeError(null)
+    const byok = byokKey
+    const turnstileActive = turnstileRequired && !byok
+    if (turnstileActive && !turnstileToken) {
+      setTranscribeError('Verifikasi Turnstile belum selesai. Silakan selesaikan verifikasi terlebih dahulu.')
+      return
+    }
     try {
       const meeting = await pipeline.run({
         title: title.trim() || targetFile.name.replace(/\.[^.]+$/, ''),
@@ -190,7 +203,17 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
         knownSpeakers: speakerEntries.map((e) => ({ id: e.id, label: e.label })),
         samples: speakerEntries
           .filter((e) => e.sampleBlob)
-          .map((e) => ({ id: e.id, label: e.label, blob: e.sampleBlob! }))
+          .map((e) => ({ id: e.id, label: e.label, blob: e.sampleBlob! })),
+        turnstileToken: turnstileActive ? turnstileToken : undefined,
+        getTurnstileToken: turnstileActive
+          ? async () => {
+              const fresh = await turnstileWidgetRef.current?.getFreshToken()
+              if (!fresh) throw new Error('Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
+              setTurnstileToken(fresh)
+              return fresh
+            }
+          : undefined,
+        resetTurnstile: turnstileActive ? () => turnstileWidgetRef.current?.reset() : undefined
       })
       toast('Transkripsi selesai', 'success')
       await refresh()
@@ -429,7 +452,29 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
                   )}
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <Button onClick={startTranscribe} disabled={pipeline.running}>
+                    {turnstileRequired && !byokKey && (
+                      import.meta.env.VITE_TURNSTILE_SITE_KEY ? (
+                        <TurnstileWidget
+                          ref={turnstileWidgetRef}
+                          turnstileRequired={turnstileRequired}
+                          isByok={!!byokKey}
+                          theme={theme}
+                          onToken={setTurnstileToken}
+                          onExpire={() => setTurnstileToken('')}
+                          onError={(msg) => setTranscribeError(msg)}
+                        />
+                      ) : (
+                        <div className="text-sm text-[var(--status-danger-text)]">
+                          Konfigurasi Turnstile belum lengkap. Gunakan API key pribadi di Pengaturan.
+                        </div>
+                      )
+                    )}
+                    <Button
+                      onClick={startTranscribe}
+                      disabled={
+                        pipeline.running || (turnstileRequired && !byokKey && !import.meta.env.VITE_TURNSTILE_SITE_KEY)
+                      }
+                    >
                       {pipeline.running ? pipeline.progress.message || 'Memproses...' : 'Mulai Transkripsi'}
                     </Button>
                     {pipeline.running && (
