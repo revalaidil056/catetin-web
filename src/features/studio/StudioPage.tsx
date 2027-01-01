@@ -72,6 +72,13 @@ export default function StudioPage({ meetingId, onBack }: Props) {
   const [turnstileRequired, setTurnstileRequired] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
   const turnstileWidgetRef = useRef<TurnstileWidgetHandle | null>(null)
+  const [securityModalOpen, setSecurityModalOpen] = useState(false)
+  const [securityStatus, setSecurityStatus] = useState<'verifying' | 'interactive' | 'error'>('verifying')
+  const [securityError, setSecurityError] = useState<string | null>(null)
+  const verifyResolverRef = useRef<((token: string) => void) | null>(null)
+  const verifyRejecterRef = useRef<((err: Error) => void) | null>(null)
+  const verifyPromiseRef = useRef<Promise<string> | null>(null)
+  const verifyTimerRef = useRef<number | null>(null)
 
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -446,6 +453,54 @@ export default function StudioPage({ meetingId, onBack }: Props) {
     }
   }
 
+  function requestTurnstileToken(): Promise<string> {
+    if (!turnstileRequired || !!byokKey) return Promise.resolve('')
+    if (verifyPromiseRef.current) return verifyPromiseRef.current
+
+    setSecurityError(null)
+    setSecurityStatus('verifying')
+    setSecurityModalOpen(true)
+
+    const promise = new Promise<string>((resolve, reject) => {
+      verifyResolverRef.current = (token: string) => {
+        if (verifyTimerRef.current) {
+          window.clearTimeout(verifyTimerRef.current)
+          verifyTimerRef.current = null
+        }
+        verifyResolverRef.current = null
+        verifyRejecterRef.current = null
+        verifyPromiseRef.current = null
+        setSecurityModalOpen(false)
+        resolve(token)
+      }
+      verifyRejecterRef.current = (err: Error) => {
+        if (verifyTimerRef.current) {
+          window.clearTimeout(verifyTimerRef.current)
+          verifyTimerRef.current = null
+        }
+        verifyResolverRef.current = null
+        verifyRejecterRef.current = null
+        verifyPromiseRef.current = null
+        setSecurityStatus('error')
+        setSecurityError(err.message)
+        reject(err)
+      }
+
+      verifyTimerRef.current = window.setTimeout(() => {
+        const rej = verifyRejecterRef.current
+        verifyResolverRef.current = null
+        verifyRejecterRef.current = null
+        verifyPromiseRef.current = null
+        setSecurityStatus('error')
+        setSecurityError('Verifikasi Turnstile kedaluwarsa. Silakan ulangi verifikasi.')
+        rej?.(new Error('Verifikasi Turnstile kedaluwarsa. Silakan ulangi verifikasi.'))
+      }, 30000)
+    })
+
+    verifyPromiseRef.current = promise
+    return promise
+  }
+
   async function reidentifySpeakers() {
     if (!meeting || !meeting.mediaBlobId) {
       toast('Tidak ada rekaman media untuk pencocokan ulang', 'error')
@@ -499,9 +554,8 @@ export default function StudioPage({ meetingId, onBack }: Props) {
         let reidentifyToken: string | undefined
         if (turnstileRequired && !byokKey) {
           try {
-            reidentifyToken = await turnstileWidgetRef.current?.getFreshToken()
+            reidentifyToken = await requestTurnstileToken()
           } catch (e: any) {
-            turnstileWidgetRef.current?.reset()
             throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
           }
         }
@@ -509,7 +563,6 @@ export default function StudioPage({ meetingId, onBack }: Props) {
         if (!res.ok) {
           const txt = await res.text()
           if (res.status === 403 && /turnstile/i.test(txt)) {
-            turnstileWidgetRef.current?.reset()
             throw new Error('Verifikasi Turnstile kedaluwarsa atau gagal. Silakan ulangi verifikasi.')
           }
           throw new Error(txt)
@@ -615,9 +668,8 @@ export default function StudioPage({ meetingId, onBack }: Props) {
       let recheckToken: string | undefined
       if (turnstileRequired && !byokKey) {
         try {
-          recheckToken = await turnstileWidgetRef.current?.getFreshToken()
+          recheckToken = await requestTurnstileToken()
         } catch (e: any) {
-          turnstileWidgetRef.current?.reset()
           throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
         }
       }
@@ -672,9 +724,8 @@ export default function StudioPage({ meetingId, onBack }: Props) {
       let translateToken: string | undefined
       if (turnstileRequired && !byokKey) {
         try {
-          translateToken = await turnstileWidgetRef.current?.getFreshToken()
+          translateToken = await requestTurnstileToken()
         } catch (e: any) {
-          turnstileWidgetRef.current?.reset()
           throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
         }
       }
@@ -722,9 +773,8 @@ export default function StudioPage({ meetingId, onBack }: Props) {
       let summarizeToken: string | undefined
       if (turnstileRequired && !byokKey) {
         try {
-          summarizeToken = await turnstileWidgetRef.current?.getFreshToken()
+          summarizeToken = await requestTurnstileToken()
         } catch (e: any) {
-          turnstileWidgetRef.current?.reset()
           throw new Error(e?.message || 'Verifikasi Turnstile gagal. Silakan ulangi verifikasi.')
         }
       }
@@ -1150,17 +1200,6 @@ export default function StudioPage({ meetingId, onBack }: Props) {
 
           <div className="flex items-center gap-1.5 shrink-0">
             <ExportMenu meeting={meeting} viewMode={viewMode} />
-            {turnstileRequired && !byokKey && (
-              <TurnstileWidget
-                ref={turnstileWidgetRef}
-                turnstileRequired={turnstileRequired}
-                isByok={!!byokKey}
-                theme={theme}
-                onToken={setTurnstileToken}
-                onExpire={() => setTurnstileToken('')}
-                onError={(msg) => toast(msg, 'error')}
-              />
-            )}
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
@@ -1408,6 +1447,75 @@ export default function StudioPage({ meetingId, onBack }: Props) {
         speakers={meeting.speakers || []}
       />
 
+      {securityModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--bg-canvas)] p-5 space-y-4 shadow-lg">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">Verifikasi Keamanan</h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {securityStatus === 'interactive'
+                ? 'Cloudflare meminta verifikasi manual. Silakan selesaikan tantangan di bawah ini.'
+                : securityStatus === 'error'
+                ? securityError || 'Verifikasi Turnstile gagal. Silakan coba lagi.'
+                : 'Memverifikasi keamanan, mohon tunggu...'}
+            </p>
+            <TurnstileWidget
+              ref={turnstileWidgetRef}
+              turnstileRequired={turnstileRequired}
+              isByok={!!byokKey}
+              theme={theme}
+              appearance="interaction-only"
+              onToken={(token) => {
+                setTurnstileToken(token)
+                verifyResolverRef.current?.(token)
+              }}
+              onExpire={() => setTurnstileToken('')}
+              onError={(msg) => {
+                setSecurityStatus('error')
+                setSecurityError(msg)
+                verifyRejecterRef.current?.(new Error(msg))
+              }}
+              onBeforeInteractive={() => setSecurityStatus('interactive')}
+              onAfterInteractive={() => setSecurityStatus('verifying')}
+            />
+            <div className="flex flex-wrap items-center gap-2 justify-end">
+              {securityStatus === 'error' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSecurityStatus('verifying')
+                    setSecurityError(null)
+                    turnstileWidgetRef.current?.reset()
+                  }}
+                  className="inline-flex items-center min-h-[32px] px-3 rounded-lg border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+                >
+                  Coba Ulang Verifikasi
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const rej = verifyRejecterRef.current
+                  verifyResolverRef.current = null
+                  verifyRejecterRef.current = null
+                  verifyPromiseRef.current = null
+                  if (verifyTimerRef.current) {
+                    window.clearTimeout(verifyTimerRef.current)
+                    verifyTimerRef.current = null
+                  }
+                  setSecurityModalOpen(false)
+                  rej?.(new Error('Verifikasi dibatalkan.'))
+                }}
+                className="inline-flex items-center min-h-[32px] px-3 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                Batal
+              </button>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Atau gunakan API key pribadi (BYOK) di menu Pengaturan.
+            </p>
+          </div>
+        </div>
+      )}
       <SettingsByokModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <ToastContainer />
     </div>

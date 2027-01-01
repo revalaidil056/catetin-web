@@ -69,6 +69,8 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
   const [turnstileRequired, setTurnstileRequired] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
   const turnstileWidgetRef = useRef<TurnstileWidgetHandle | null>(null)
+  const titleRef = useRef(title)
+  titleRef.current = title
 
   const titleInputId = useId()
   const langSelectId = useId()
@@ -125,14 +127,14 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
             setFile(f)
             setTranscribeError(null)
             toast('File ditempel dari clipboard', 'success')
-            if (!title) setTitle(f.name.replace(/\.[^.]+$/, ''))
+            if (!titleRef.current) setTitle(f.name.replace(/\.[^.]+$/, ''))
           }
         }
       }
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [title, toast])
+  }, [toast])
 
   function handleFile(f: File) {
     setFile(f)
@@ -459,6 +461,7 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: (id: string) 
                           turnstileRequired={turnstileRequired}
                           isByok={!!byokKey}
                           theme={theme}
+                          appearance="interaction-only"
                           onToken={setTurnstileToken}
                           onExpire={() => setTurnstileToken('')}
                           onError={(msg) => setTranscribeError(msg)}
